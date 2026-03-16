@@ -73,7 +73,7 @@ export function Contact() {
             className="inline-flex items-center gap-2 bg-primary/8 border border-primary/20 text-primary px-6 py-3 rounded-full font-semibold mb-12"
           >
             <MapPin className="w-5 h-5" />
-            We proudly serve Calgary, Alberta, Canada only
+            We only serve Calgary, Alberta, Canada — No out-of-city bookings
           </motion.div>
         </div>
 

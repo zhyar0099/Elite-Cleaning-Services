@@ -54,7 +54,7 @@ export function Hero() {
             className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm border border-white/30 text-white px-5 py-2 rounded-full text-sm font-semibold mb-6"
           >
             <MapPin className="w-4 h-4 text-teal-300" />
-            Proudly Serving Calgary, Alberta, Canada
+            Serving Calgary, Alberta, Canada Only
           </motion.div>
 
           <motion.h1

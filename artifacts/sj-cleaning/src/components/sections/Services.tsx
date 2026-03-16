@@ -29,7 +29,7 @@ export function Services() {
             transition={{ delay: 0.1 }}
             className="text-lg text-slate-600"
           >
-            We provide comprehensive cleaning for homes, offices, warehouses, events, and post-construction sites.
+            We provide comprehensive cleaning for homes, offices, warehouses, events, and post-construction sites — exclusively in Calgary, Alberta, Canada.
           </motion.p>
         </div>
 
