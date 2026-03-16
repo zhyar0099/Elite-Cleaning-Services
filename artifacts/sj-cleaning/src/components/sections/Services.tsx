@@ -35,8 +35,8 @@ export function Services() {
           >
             <p className="mb-4">{get("services_intro")}</p>
             <ul className="inline-flex flex-col items-start gap-2 text-base text-slate-700">
-              {["services_list_1","services_list_2","services_list_3","services_list_4","services_list_5","services_list_6"].map(k => (
-                <li key={k}>{get(k)}</li>
+              {["services_list_1","services_list_2","services_list_3","services_list_4","services_list_5","services_list_6","services_list_7"].map(k => (
+                get(k) ? <li key={k}>{get(k)}</li> : null
               ))}
             </ul>
           </motion.div>

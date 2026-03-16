@@ -673,7 +673,7 @@ export default function AdminPage() {
                 siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" />
               <ContentField label="دەقی ژێر سەردێڕ" contentKey="services_intro"
                 siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="textarea" />
-              {[1,2,3,4,5,6].map(i => (
+              {[1,2,3,4,5,6,7].map(i => (
                 <ContentField key={i} label={`خەتی لیستی ${i}`} contentKey={`services_list_${i}`}
                   siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" />
               ))}
