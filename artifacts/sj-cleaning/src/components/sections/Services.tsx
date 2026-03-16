@@ -1,12 +1,12 @@
 import { motion } from "framer-motion";
 
 const services = [
-  "Residential Cleaning Services",
-  "Commercial Cleaning Services",
-  "Move-In/Move-Out Cleaning",
-  "Post-Construction Cleaning",
-  "Event Cleaning Services",
-  "Pub/Restaurant Cleaning",
+  { name: "Residential Cleaning Services", image: "images/service-residential.png" },
+  { name: "Commercial Cleaning Services", image: "images/service-commercial.png" },
+  { name: "Move-In/Move-Out Cleaning", image: "images/service-moveinout.png" },
+  { name: "Post-Construction Cleaning", image: "images/service-construction.png" },
+  { name: "Event Cleaning Services", image: "images/service-event.png" },
+  { name: "Pub/Restaurant Cleaning", image: "images/service-pub.png" },
 ];
 
 export function Services() {
@@ -43,19 +43,17 @@ export function Services() {
               transition={{ delay: index * 0.1 }}
               className="group bg-white rounded-2xl overflow-hidden shadow-soft border border-slate-100 hover:shadow-xl transition-all duration-300 relative aspect-square flex items-end"
             >
-              {/* Image Placeholder BG (we'll just use a gradient placeholder or a generic image styling since we only have two images available) */}
               <div className="absolute inset-0 bg-slate-200">
                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/40 to-transparent z-10" />
-                 {/* For the placeholder, using the hero-bg or about-team so it isn't empty, tinted */}
                  <img 
-                  src={`${import.meta.env.BASE_URL}images/about-team.png`} 
-                  alt={service}
-                  className="w-full h-full object-cover mix-blend-overlay opacity-60 group-hover:scale-105 transition-transform duration-700" 
+                  src={`${import.meta.env.BASE_URL}${service.image}`} 
+                  alt={service.name}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" 
                  />
               </div>
               
               <div className="relative z-20 p-6 w-full">
-                <h3 className="text-xl sm:text-2xl font-bold text-white text-center">{service}</h3>
+                <h3 className="text-xl sm:text-2xl font-bold text-white text-center">{service.name}</h3>
               </div>
             </motion.div>
           ))}

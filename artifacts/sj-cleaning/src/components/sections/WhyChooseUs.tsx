@@ -2,17 +2,17 @@ import { motion } from "framer-motion";
 
 const features = [
   {
-    image: "images/about-team.png",
+    image: "images/why-reliable.png",
     title: "Reliable Cleaning",
     description: "100% Satisfaction Guaranteed – Every Time. We take pride in delivering spotless results. If not satisfied, we'll re-clean, absolutely free.",
   },
   {
-    image: "images/about-team.png",
+    image: "images/why-staff.png",
     title: "Fully Employed Staff",
     description: "Your home is in safe hands with our team of fully employed, uniformed, and professionally trained staff. Insured, background-checked.",
   },
   {
-    image: "images/about-team.png",
+    image: "images/why-health.png",
     title: "Health. Safety. Sparkling Results.",
     description: "We follow our Safe Cleaning System - designed to prioritize the health and safety of our customers and team.",
   }

@@ -8,7 +8,7 @@ export function AboutUs() {
       <div className="absolute inset-0 z-0 bg-slate-900">
         <div className="absolute inset-0 bg-black/70 z-10" />
         <img
-          src={`${import.meta.env.BASE_URL}images/hero-bg.png`}
+          src={`${import.meta.env.BASE_URL}images/join-us-bg.png`}
           alt="Join Us Background"
           className="w-full h-full object-cover opacity-80"
         />
