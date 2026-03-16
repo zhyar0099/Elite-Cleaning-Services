@@ -1,4 +1,4 @@
-import { Mail, Phone } from "lucide-react";
+import { Mail, Phone, MapPin } from "lucide-react";
 
 export function Footer() {
   return (
@@ -13,6 +13,10 @@ export function Footer() {
             <Phone className="w-5 h-5" />
             (403) 671-7175
           </a>
+          <div className="flex items-center gap-3 text-lg font-medium text-slate-400">
+            <MapPin className="w-5 h-5 text-teal-400" />
+            Calgary, Alberta, Canada
+          </div>
         </div>
 
         <div className="border-t border-slate-800/50 pt-8 mt-8">

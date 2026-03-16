@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Phone, Mail, Send } from "lucide-react";
+import { Phone, Mail, Send, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 
@@ -49,7 +49,7 @@ export function Contact() {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-12 mb-12 text-slate-800"
+            className="flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-12 mb-8 text-slate-800"
           >
              <a href="mailto:sj.elitecleaning@gmail.com" className="flex items-center gap-3 text-xl font-bold hover:text-primary transition-colors">
                 <div className="bg-primary/10 p-4 rounded-full text-primary">
@@ -63,6 +63,17 @@ export function Contact() {
                 </div>
                 (403) 671-7175
              </a>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.15 }}
+            className="inline-flex items-center gap-2 bg-primary/8 border border-primary/20 text-primary px-6 py-3 rounded-full font-semibold mb-12"
+          >
+            <MapPin className="w-5 h-5" />
+            We proudly serve Calgary, Alberta, Canada only
           </motion.div>
         </div>
 
