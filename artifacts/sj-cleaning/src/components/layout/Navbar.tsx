@@ -18,7 +18,7 @@ export function Navbar() {
     <>
       <div className="bg-[#0f172a] text-white text-center py-2 text-sm font-medium z-50 relative w-full">
         <a href="tel:+14036717175" className="hover:text-primary transition-colors inline-block">
-          CALL US TODAY! +1 (403) 671-7175
+          CALL US TODAY! (403) 671-7175 — Calgary, AB, Canada
         </a>
       </div>
       <header className="sticky top-0 left-0 right-0 z-40 bg-white shadow-sm transition-all duration-300">
@@ -93,7 +93,7 @@ export function Navbar() {
                     <div className="bg-primary/10 p-2 rounded-full text-primary">
                       <Phone className="w-5 h-5" />
                     </div>
-                    <span className="font-medium">+1 (403) 671-7175</span>
+                    <span className="font-medium">(403) 671-7175</span>
                   </a>
                 </div>
               </div>

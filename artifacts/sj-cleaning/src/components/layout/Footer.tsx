@@ -11,7 +11,7 @@ export function Footer() {
           </a>
           <a href="tel:+14036717175" className="flex items-center gap-3 hover:text-white transition-colors text-lg font-medium">
             <Phone className="w-5 h-5" />
-            +1 (403) 671-7175
+            (403) 671-7175
           </a>
         </div>
 

@@ -61,7 +61,7 @@ export function Contact() {
                 <div className="bg-primary/10 p-4 rounded-full text-primary">
                   <Phone className="w-6 h-6" />
                 </div>
-                +1 (403) 671-7175
+                (403) 671-7175
              </a>
           </motion.div>
         </div>
