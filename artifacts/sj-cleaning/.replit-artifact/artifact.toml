@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "S&J Elite Cleaning Services"
+version = "1.0.0"
+id = "artifacts/sj-cleaning"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+localPort = 23808
+name = "web"
+paths = ["/"]
+
+[services.development]
+run = "pnpm --filter @workspace/sj-cleaning run dev"
+
+[services.env]
+PORT = "23808"
+BASE_PATH = "/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/sj-cleaning", "run", "build"]
+publicDir = "artifacts/sj-cleaning/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"

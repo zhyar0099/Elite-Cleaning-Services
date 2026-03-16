@@ -1,0 +1,21 @@
+packages:
+  "framer-motion": "For smooth scroll animations and page transitions to give a premium feel"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility function to efficiently merge Tailwind CSS classes in JS without style conflicts"
+  "react-hook-form": "For handling the contact form state and validation"
+  "@hookform/resolvers": "Zod resolver for react-hook-form"
+
+images:
+  - path: "artifacts/sj-cleaning/public/images/hero-bg.png"
+    description: "A bright, sparkling clean, modern luxury living room with sunlight streaming in, high-end professional photography, shallow depth of field, bright and airy feel"
+    aspect_ratio: "16:9"
+  - path: "artifacts/sj-cleaning/public/images/about-team.png"
+    description: "A diverse team of three professional cleaners in neat, modern blue uniforms smiling warmly at the camera in a clean office setting, trustworthy and approachable, professional corporate photography"
+    aspect_ratio: "4:3"
+  - path: "artifacts/sj-cleaning/public/images/logo.png"
+    description: "Minimalist, premium logo mark for 'S&J Elite Cleaning Services'. Features a stylized sparkling diamond or clean water drop combined with elegant typography. Deep trust blue and fresh teal colors on a transparent background."
+    aspect_ratio: "1:1"
+
+notes:
+  - This is a static landing page for a business.
+  - The contact form simulates submission using a toast notification since there is no backend configured.
