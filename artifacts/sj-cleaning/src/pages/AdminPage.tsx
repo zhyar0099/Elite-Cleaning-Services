@@ -645,65 +645,120 @@ export default function AdminPage() {
         ══════════════════════════ */}
         {tab === "content" && (
           <div className="space-y-6">
-            <p className="text-sm text-slate-500">دەتوانیت دەقەکان و وێنەکان بگۆڕیت — دوای هەر گۆرانکاریەک کلیک لەسەر "تۆمارکردن" بکە.</p>
+            <p className="text-sm text-slate-400 bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
+              دوای هەر گۆرانکاریەک کلیک لەسەر <strong>"تۆمارکردن"</strong> بکە — وێبسایتەکە خۆکار نوێ دەبێتەوە.
+            </p>
 
-            {/* Hero Section */}
-            <ContentSection title="بەشی سەرەکی (Hero)" icon={<Type className="w-4 h-4" />}>
-              <ContentField label="سەردێڕی گەورە" contentKey="hero_title"
-                defaultVal="S&J Elite Cleaning Services for Every Need"
-                siteContent={siteContent} onSave={saveContentField}
-                saving={contentSaving} saved={contentSaved} type="text" />
-              <ContentField label="دەقی خوارەوە" contentKey="hero_subtitle"
-                defaultVal="Professional Cleaning for Move-in / Move-out, Post-Construction, Commercial, Residential / Office, Event Cleaning."
-                siteContent={siteContent} onSave={saveContentField}
-                saving={contentSaving} saved={contentSaved} type="textarea" />
-              <ContentField label="نووسینی بادجی (ناوچەکە)" contentKey="hero_badge"
-                defaultVal="Serving Calgary, Alberta, Canada Only"
-                siteContent={siteContent} onSave={saveContentField}
-                saving={contentSaving} saved={contentSaved} type="text" />
-            </ContentSection>
-
-            {/* Announcement Bar */}
-            <ContentSection title="باری ئاگادارکردنەوە (زەردی سەرەوە)" icon={<Type className="w-4 h-4" />}>
+            {/* ── 1. Announcement Bar ── */}
+            <ContentSection title="١. باری تاریکی سەرەوە" icon={<Type className="w-4 h-4" />}>
               <ContentField label="دەقی باری سەرەوە" contentKey="announcement"
-                defaultVal="CALL US TODAY! (403) 671-7175 | Serving Calgary, AB, Canada Only"
-                siteContent={siteContent} onSave={saveContentField}
-                saving={contentSaving} saved={contentSaved} type="text" />
+                siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" />
             </ContentSection>
 
-            {/* Service Images */}
-            <ContentSection title="وێنەکانی خزمەتگوزارییەکان" icon={<Image className="w-4 h-4" />}>
-              <p className="text-xs text-slate-400 mb-3">لینکی وێنەکە لێرە بنووسە (https://...). ئەگەر بەتال بێت، وێنەی سەرەکی دەخرێتەوە.</p>
+            {/* ── 2. Hero ── */}
+            <ContentSection title="٢. بەشی سەرەکی (Hero)" icon={<Type className="w-4 h-4" />}>
+              <ContentField label="نووسینی بادجی (ناوچە)" contentKey="hero_badge"
+                siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" />
+              <ContentField label="سەردێڕی گەورە" contentKey="hero_title"
+                siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" />
+              <ContentField label="دەقی ژێر سەردێڕ" contentKey="hero_subtitle"
+                siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="textarea" />
+              <ContentField label="دەقی دکمەی BOOK NOW" contentKey="hero_btn"
+                siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" />
+            </ContentSection>
+
+            {/* ── 3. Services ── */}
+            <ContentSection title="٣. بەشی خزمەتگوزارییەکان" icon={<Type className="w-4 h-4" />}>
+              <ContentField label="سەردێڕی بەش" contentKey="services_title"
+                siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" />
+              <ContentField label="دەقی ژێر سەردێڕ" contentKey="services_intro"
+                siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="textarea" />
+              {[1,2,3,4,5,6].map(i => (
+                <ContentField key={i} label={`خەتی لیستی ${i}`} contentKey={`services_list_${i}`}
+                  siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" />
+              ))}
+              <div className="border-t border-slate-100 pt-4 mt-2">
+                <p className="text-xs font-bold text-slate-500 mb-3">— ناوی کارتەکانی خزمەتگوزاری —</p>
+                {[
+                  { label: "ناوی کارت ١ (Residential)", key: "services_name_residential" },
+                  { label: "ناوی کارت ٢ (Commercial)",  key: "services_name_commercial" },
+                  { label: "ناوی کارت ٣ (Move-In/Out)", key: "services_name_moveinout" },
+                  { label: "ناوی کارت ٤ (Construction)", key: "services_name_construction" },
+                  { label: "ناوی کارت ٥ (Event)",       key: "services_name_event" },
+                  { label: "ناوی کارت ٦ (Pub/Rest.)",   key: "services_name_pub" },
+                ].map(f => (
+                  <ContentField key={f.key} label={f.label} contentKey={f.key}
+                    siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" />
+                ))}
+              </div>
+              <div className="border-t border-slate-100 pt-4 mt-2">
+                <p className="text-xs font-bold text-slate-500 mb-1">— وێنەکانی کارتەکان (لینک https) —</p>
+                <p className="text-xs text-slate-400 mb-3">ئەگەر بەتال بێت وێنەی کۆنەکە دەخرێتەوە</p>
+                {[
+                  { label: "وێنەی کارت ١ (Residential)", key: "services_residential_img" },
+                  { label: "وێنەی کارت ٢ (Commercial)",  key: "services_commercial_img" },
+                  { label: "وێنەی کارت ٣ (Move-In/Out)", key: "services_moveinout_img" },
+                  { label: "وێنەی کارت ٤ (Construction)", key: "services_construction_img" },
+                  { label: "وێنەی کارت ٥ (Event)",       key: "services_event_img" },
+                  { label: "وێنەی کارت ٦ (Pub/Rest.)",   key: "services_pub_img" },
+                ].map(f => (
+                  <ContentField key={f.key} label={f.label} contentKey={f.key}
+                    siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" placeholder="https://..." />
+                ))}
+              </div>
+            </ContentSection>
+
+            {/* ── 4. Why Choose Us ── */}
+            <ContentSection title="٤. بەشی Why Choose Us" icon={<Type className="w-4 h-4" />}>
+              <ContentField label="سەردێڕی بەش" contentKey="whychoose_title"
+                siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" />
               {[
-                { label: "Residential Cleaning", key: "services_residential_img" },
-                { label: "Commercial Cleaning",  key: "services_commercial_img" },
-                { label: "Move-In/Move-Out",      key: "services_moveinout_img" },
-                { label: "Post-Construction",     key: "services_construction_img" },
-                { label: "Event Cleaning",        key: "services_event_img" },
-                { label: "Pub/Restaurant",        key: "services_pub_img" },
-              ].map(f => (
-                <ContentField key={f.key} label={f.label} contentKey={f.key}
-                  defaultVal=""
-                  siteContent={siteContent} onSave={saveContentField}
-                  saving={contentSaving} saved={contentSaved} type="text"
-                  placeholder="https://..." />
+                { t: "ناوی بەشی ١ (Reliable)", tk: "why_reliable_title", dk: "why_reliable_desc", ik: "why_reliable_img" },
+                { t: "ناوی بەشی ٢ (Staff)",    tk: "why_staff_title",    dk: "why_staff_desc",    ik: "why_staff_img" },
+                { t: "ناوی بەشی ٣ (Health)",   tk: "why_health_title",   dk: "why_health_desc",   ik: "why_health_img" },
+              ].map((f, i) => (
+                <div key={i} className="border border-slate-100 rounded-xl p-4 space-y-3">
+                  <p className="text-xs font-bold text-slate-500">{f.t}</p>
+                  <ContentField label="ناو" contentKey={f.tk}
+                    siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" />
+                  <ContentField label="وەصف" contentKey={f.dk}
+                    siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="textarea" />
+                  <ContentField label="وێنە (لینک https)" contentKey={f.ik}
+                    siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" placeholder="https://..." />
+                </div>
               ))}
             </ContentSection>
 
-            {/* Why Choose Us Images */}
-            <ContentSection title="وێنەکانی بەشی Why Choose Us" icon={<Image className="w-4 h-4" />}>
-              <p className="text-xs text-slate-400 mb-3">لینکی وێنەکە لێرە بنووسە (https://...). ئەگەر بەتال بێت، وێنەی سەرەکی دەخرێتەوە.</p>
-              {[
-                { label: "Reliable Cleaning",           key: "why_reliable_img" },
-                { label: "Fully Employed Staff",        key: "why_staff_img" },
-                { label: "Health. Safety. Sparkling.",  key: "why_health_img" },
-              ].map(f => (
-                <ContentField key={f.key} label={f.label} contentKey={f.key}
-                  defaultVal=""
-                  siteContent={siteContent} onSave={saveContentField}
-                  saving={contentSaving} saved={contentSaved} type="text"
-                  placeholder="https://..." />
-              ))}
+            {/* ── 5. About / Join Us ── */}
+            <ContentSection title="٥. بەشی Join Us" icon={<Type className="w-4 h-4" />}>
+              <ContentField label="سەردێڕی گەورە" contentKey="aboutus_title"
+                siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" />
+              <ContentField label="دەقی دکمە" contentKey="aboutus_btn"
+                siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" />
+            </ContentSection>
+
+            {/* ── 6. Contact ── */}
+            <ContentSection title="٦. بەشی پەیوەندی (Contact)" icon={<Type className="w-4 h-4" />}>
+              <ContentField label="سەردێڕی بەش" contentKey="contact_title"
+                siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" />
+              <ContentField label="دەقی ژێر سەردێڕ" contentKey="contact_subtitle"
+                siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="textarea" />
+              <ContentField label="ژمارەی تەلەفۆن" contentKey="contact_phone"
+                siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" />
+              <ContentField label="ئیمەیل" contentKey="contact_email"
+                siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" />
+              <ContentField label="دەقی شوێن/ناوچە" contentKey="contact_location"
+                siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" />
+            </ContentSection>
+
+            {/* ── 7. Footer ── */}
+            <ContentSection title="٧. بەشی خوارەوە (Footer)" icon={<Type className="w-4 h-4" />}>
+              <ContentField label="ژمارەی تەلەفۆن" contentKey="footer_phone"
+                siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" />
+              <ContentField label="ئیمەیل" contentKey="footer_email"
+                siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" />
+              <ContentField label="دەقی ناوچە" contentKey="footer_location"
+                siteContent={siteContent} onSave={saveContentField} saving={contentSaving} saved={contentSaved} type="text" />
             </ContentSection>
           </div>
         )}
