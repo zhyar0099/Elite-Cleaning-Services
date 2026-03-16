@@ -4,7 +4,7 @@ const features = [
   {
     image: "images/why-reliable.png",
     title: "Reliable Cleaning",
-    description: "100% Satisfaction Guaranteed – Every Time. We take pride in delivering spotless results. If not satisfied, we'll re-clean, absolutely free.",
+    description: "At S&J Elite Cleaning Services, We Understand That Inviting Someone Into Your Home Or Business Requires Complete Trust. That's Why Reliability Is At The Heart Of Everything We Do. We Arrive On Time, We Communicate Clearly, And We Never Cut Corners — Because Your Peace Of Mind Matters To Us.",
   },
   {
     image: "images/why-staff.png",
