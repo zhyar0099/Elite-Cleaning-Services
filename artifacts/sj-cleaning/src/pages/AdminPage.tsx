@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import {
   Phone, Mail, Trash2, Eye, EyeOff, LogOut, RefreshCw,
   CheckCircle, Clock, FileText, DollarSign, PlusCircle,
-  TrendingDown, BarChart3, Tag, Calendar,
+  TrendingDown, BarChart3, Tag, Calendar, ChevronDown, ChevronUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -39,135 +39,140 @@ const SERVICE_LABELS: Record<string, string> = {
 };
 
 const CATEGORIES: Record<string, { label: string; color: string }> = {
-  supplies: { label: "تەواوکەرەکان", color: "bg-blue-100 text-blue-700" },
-  transport: { label: "گواستنەوە", color: "bg-purple-100 text-purple-700" },
-  equipment: { label: "ئامێرەکان", color: "bg-orange-100 text-orange-700" },
-  wages: { label: "مووچە", color: "bg-green-100 text-green-700" },
-  other: { label: "جۆری تر", color: "bg-slate-100 text-slate-700" },
+  supplies:  { label: "تەواوکەرەکان", color: "bg-blue-100 text-blue-700" },
+  transport: { label: "گواستنەوە",    color: "bg-purple-100 text-purple-700" },
+  equipment: { label: "ئامێرەکان",    color: "bg-orange-100 text-orange-700" },
+  wages:     { label: "مووچە",         color: "bg-green-100 text-green-700" },
+  other:     { label: "جۆری تر",      color: "bg-slate-100 text-slate-700" },
 };
 
 const TODAY = new Date().toISOString().split("T")[0];
 
+function emptyForm(bookingId = "") {
+  return { bookingId, description: "", amount: "", category: "supplies", date: TODAY };
+}
+
 export default function AdminPage() {
-  const [password, setPassword] = useState("");
-  const [authed, setAuthed] = useState(false);
+  const [password, setPassword]   = useState("");
+  const [authed, setAuthed]       = useState(false);
   const [authError, setAuthError] = useState("");
-  const [tab, setTab] = useState<"bookings" | "accounting">("bookings");
+  const [tab, setTab]             = useState<"bookings" | "accounting">("bookings");
 
-  // Bookings state
-  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [bookings, setBookings]             = useState<Booking[]>([]);
   const [loadingBookings, setLoadingBookings] = useState(false);
-  const [filter, setFilter] = useState<"all" | "unread" | "read">("all");
+  const [filter, setFilter]                 = useState<"all" | "unread" | "read">("all");
 
-  // Expenses state
-  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [expenses, setExpenses]               = useState<Expense[]>([]);
   const [loadingExpenses, setLoadingExpenses] = useState(false);
-  const [showAddExpense, setShowAddExpense] = useState(false);
-  const [newExpense, setNewExpense] = useState({
-    bookingId: "",
-    description: "",
-    amount: "",
-    category: "supplies",
-    date: TODAY,
-  });
-  const [savingExpense, setSavingExpense] = useState(false);
 
+  // which booking row is expanded in accounting tab
+  const [expanded, setExpanded] = useState<number | "general" | null>(null);
+  // per-booking add-form (keyed by bookingId or "general")
+  const [addForm, setAddForm]   = useState<ReturnType<typeof emptyForm> | null>(null);
+  const [saving, setSaving]     = useState(false);
+
+  /* ── auth ── */
   const login = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError("");
-    const res = await fetch("/api/bookings", {
-      headers: { "x-admin-password": password },
-    });
+    const res = await fetch("/api/bookings", { headers: { "x-admin-password": password } });
     if (res.ok) {
       setAuthed(true);
-      const data = await res.json();
-      setBookings(data.bookings);
+      setBookings((await res.json()).bookings);
     } else {
       setAuthError("کەلمەی تێپەڕبوون هەڵەیە / Wrong password");
     }
   };
 
+  /* ── data fetching ── */
   const fetchBookings = async () => {
     setLoadingBookings(true);
-    const res = await fetch("/api/bookings", { headers: { "x-admin-password": password } });
-    const data = await res.json();
-    setBookings(data.bookings);
+    const d = await (await fetch("/api/bookings", { headers: { "x-admin-password": password } })).json();
+    setBookings(d.bookings);
     setLoadingBookings(false);
   };
 
   const fetchExpenses = async () => {
     setLoadingExpenses(true);
-    const res = await fetch("/api/expenses", { headers: { "x-admin-password": password } });
-    const data = await res.json();
-    setExpenses(data.expenses);
+    const d = await (await fetch("/api/expenses", { headers: { "x-admin-password": password } })).json();
+    setExpenses(d.expenses);
     setLoadingExpenses(false);
   };
 
+  useEffect(() => { if (authed) { fetchBookings(); fetchExpenses(); } }, [authed]);
+
+  /* ── booking actions ── */
   const markRead = async (id: number) => {
     await fetch(`/api/bookings/${id}/read`, { method: "PATCH", headers: { "x-admin-password": password } });
-    setBookings((prev) => prev.map((b) => b.id === id ? { ...b, isRead: true } : b));
+    setBookings(p => p.map(b => b.id === id ? { ...b, isRead: true } : b));
   };
 
   const deleteBooking = async (id: number) => {
     if (!confirm("ئایا دڵنیایت کە ئەم داواکاریە بسڕیتەوە؟")) return;
     await fetch(`/api/bookings/${id}`, { method: "DELETE", headers: { "x-admin-password": password } });
-    setBookings((prev) => prev.filter((b) => b.id !== id));
+    setBookings(p => p.filter(b => b.id !== id));
   };
 
-  const addExpense = async (e: React.FormEvent) => {
+  /* ── expense actions ── */
+  const saveExpense = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSavingExpense(true);
+    if (!addForm) return;
+    setSaving(true);
     const res = await fetch("/api/expenses", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-admin-password": password },
       body: JSON.stringify({
-        ...newExpense,
-        bookingId: newExpense.bookingId ? Number(newExpense.bookingId) : null,
-        amount: parseFloat(newExpense.amount),
+        ...addForm,
+        bookingId: addForm.bookingId !== "" && addForm.bookingId !== "general"
+          ? Number(addForm.bookingId) : null,
+        amount: parseFloat(addForm.amount),
       }),
     });
-    if (res.ok) {
-      await fetchExpenses();
-      setNewExpense({ bookingId: "", description: "", amount: "", category: "supplies", date: TODAY });
-      setShowAddExpense(false);
-    }
-    setSavingExpense(false);
+    if (res.ok) { await fetchExpenses(); setAddForm(null); }
+    setSaving(false);
   };
 
   const deleteExpense = async (id: number) => {
     if (!confirm("ئایا دڵنیایت کە ئەم خەرجیە بسڕیتەوە؟")) return;
     await fetch(`/api/expenses/${id}`, { method: "DELETE", headers: { "x-admin-password": password } });
-    setExpenses((prev) => prev.filter((e) => e.id !== id));
+    setExpenses(p => p.filter(ex => ex.id !== id));
   };
 
-  useEffect(() => {
-    if (authed) {
-      fetchBookings();
-      fetchExpenses();
-    }
-  }, [authed]);
+  /* ── helpers ── */
+  const expensesFor = (bookingId: number | null) =>
+    expenses.filter(ex => ex.bookingId === bookingId);
 
-  // Accounting calculations
-  const totalExpenses = expenses.reduce((sum, e) => sum + parseFloat(e.amount), 0);
+  const totalFor = (bookingId: number | null) =>
+    expensesFor(bookingId).reduce((s, ex) => s + parseFloat(ex.amount), 0);
+
+  const totalAll      = expenses.reduce((s, ex) => s + parseFloat(ex.amount), 0);
+  const thisMonth     = expenses
+    .filter(ex => { const d = new Date(ex.date); const n = new Date(); return d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear(); })
+    .reduce((s, ex) => s + parseFloat(ex.amount), 0);
+
   const byCategory = Object.entries(CATEGORIES).map(([key, meta]) => ({
-    key,
-    ...meta,
-    total: expenses.filter((e) => e.category === key).reduce((s, e) => s + parseFloat(e.amount), 0),
-  })).filter((c) => c.total > 0);
+    key, ...meta,
+    total: expenses.filter(ex => ex.category === key).reduce((s, ex) => s + parseFloat(ex.amount), 0),
+  })).filter(c => c.total > 0);
 
-  const thisMonthExpenses = expenses.filter((e) => {
-    const d = new Date(e.date);
-    const now = new Date();
-    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-  }).reduce((s, e) => s + parseFloat(e.amount), 0);
+  const filtered    = bookings.filter(b =>
+    filter === "unread" ? !b.isRead : filter === "read" ? b.isRead : true);
+  const unreadCount = bookings.filter(b => !b.isRead).length;
 
-  const filtered = bookings.filter((b) => {
-    if (filter === "unread") return !b.isRead;
-    if (filter === "read") return b.isRead;
-    return true;
-  });
-  const unreadCount = bookings.filter((b) => !b.isRead).length;
+  const toggleRow = (key: number | "general") => {
+    if (expanded === key) { setExpanded(null); setAddForm(null); }
+    else { setExpanded(key); setAddForm(null); }
+  };
 
+  const openAdd = (bookingId: number | "general", e: React.MouseEvent) => {
+    e.stopPropagation();
+    setExpanded(bookingId);
+    setAddForm(emptyForm(bookingId === "general" ? "general" : String(bookingId)));
+  };
+
+  /* ════════════════════════════════════════════════
+     LOGIN SCREEN
+  ════════════════════════════════════════════════ */
   if (!authed) {
     return (
       <div className="min-h-screen bg-slate-900 flex items-center justify-center px-4">
@@ -183,11 +188,8 @@ export default function AdminPage() {
             <div>
               <label className="text-sm font-semibold text-slate-700 block mb-1">کەلمەی تێپەڕبوون / Password</label>
               <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                autoComplete="current-password"
+                type="password" value={password} onChange={e => setPassword(e.target.value)}
+                required autoComplete="current-password"
                 className="w-full h-12 px-4 rounded-xl border border-slate-200 bg-slate-50 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
                 placeholder="••••••••"
               />
@@ -200,8 +202,12 @@ export default function AdminPage() {
     );
   }
 
+  /* ════════════════════════════════════════════════
+     MAIN LAYOUT
+  ════════════════════════════════════════════════ */
   return (
     <div className="min-h-screen bg-slate-50">
+
       {/* Header */}
       <header className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between shadow-lg">
         <div className="flex items-center gap-3">
@@ -212,19 +218,13 @@ export default function AdminPage() {
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => { fetchBookings(); fetchExpenses(); }}
-            className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
-            title="Refresh"
-          >
+          <button onClick={() => { fetchBookings(); fetchExpenses(); }}
+            className="p-2 hover:bg-slate-700 rounded-lg transition-colors" title="Refresh">
             <RefreshCw className={`w-4 h-4 ${(loadingBookings || loadingExpenses) ? "animate-spin" : ""}`} />
           </button>
-          <button
-            onClick={() => { setAuthed(false); setPassword(""); setBookings([]); setExpenses([]); }}
-            className="flex items-center gap-2 text-sm px-3 py-1.5 hover:bg-slate-700 rounded-lg transition-colors"
-          >
-            <LogOut className="w-4 h-4" />
-            <span className="hidden sm:inline">Logout</span>
+          <button onClick={() => { setAuthed(false); setPassword(""); setBookings([]); setExpenses([]); }}
+            className="flex items-center gap-2 text-sm px-3 py-1.5 hover:bg-slate-700 rounded-lg transition-colors">
+            <LogOut className="w-4 h-4" /><span className="hidden sm:inline">Logout</span>
           </button>
         </div>
       </header>
@@ -232,64 +232,49 @@ export default function AdminPage() {
       {/* Tabs */}
       <div className="bg-white border-b border-slate-200 px-6">
         <div className="max-w-6xl mx-auto flex gap-1">
-          <button
-            onClick={() => setTab("bookings")}
-            className={`flex items-center gap-2 px-5 py-4 text-sm font-semibold border-b-2 transition-colors ${
-              tab === "bookings"
-                ? "border-primary text-primary"
-                : "border-transparent text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            <FileText className="w-4 h-4" />
-            داواکاریەکان
-            {unreadCount > 0 && (
-              <span className="bg-orange-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">
-                {unreadCount}
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => setTab("accounting")}
-            className={`flex items-center gap-2 px-5 py-4 text-sm font-semibold border-b-2 transition-colors ${
-              tab === "accounting"
-                ? "border-primary text-primary"
-                : "border-transparent text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            <DollarSign className="w-4 h-4" />
-            حسابات
-          </button>
+          {([
+            { key: "bookings",   icon: <FileText className="w-4 h-4" />,   label: "داواکاریەکان" },
+            { key: "accounting", icon: <DollarSign className="w-4 h-4" />, label: "حسابات" },
+          ] as const).map(t => (
+            <button key={t.key} onClick={() => setTab(t.key)}
+              className={`flex items-center gap-2 px-5 py-4 text-sm font-semibold border-b-2 transition-colors ${
+                tab === t.key ? "border-primary text-primary" : "border-transparent text-slate-500 hover:text-slate-800"}`}>
+              {t.icon} {t.label}
+              {t.key === "bookings" && unreadCount > 0 && (
+                <span className="bg-orange-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">{unreadCount}</span>
+              )}
+            </button>
+          ))}
         </div>
       </div>
 
       <div className="max-w-6xl mx-auto px-4 py-8">
 
-        {/* ── BOOKINGS TAB ── */}
+        {/* ══════════════════════════
+            BOOKINGS TAB
+        ══════════════════════════ */}
         {tab === "bookings" && (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-              <StatCard icon={<FileText className="w-6 h-6 text-blue-600" />} bg="bg-blue-100" value={bookings.length} label="کۆی داواکاریەکان" />
-              <StatCard icon={<Clock className="w-6 h-6 text-orange-500" />} bg="bg-orange-100" value={unreadCount} label="نەخوێندراوەتەوە" />
-              <StatCard icon={<CheckCircle className="w-6 h-6 text-green-600" />} bg="bg-green-100" value={bookings.length - unreadCount} label="خوێندراوەتەوە" />
+              <StatCard icon={<FileText className="w-6 h-6 text-blue-600" />}   bg="bg-blue-100"   value={bookings.length}                label="کۆی داواکاریەکان" />
+              <StatCard icon={<Clock className="w-6 h-6 text-orange-500" />}    bg="bg-orange-100" value={unreadCount}                    label="نەخوێندراوەتەوە" />
+              <StatCard icon={<CheckCircle className="w-6 h-6 text-green-600"/>} bg="bg-green-100"  value={bookings.length - unreadCount} label="خوێندراوەتەوە" />
             </div>
 
             <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
               <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
                 <h2 className="font-bold text-slate-900 text-lg">داواکاریەکان</h2>
                 <div className="flex gap-2">
-                  {(["all", "unread", "read"] as const).map((f) => (
-                    <button
-                      key={f}
-                      onClick={() => setFilter(f)}
+                  {(["all", "unread", "read"] as const).map(f => (
+                    <button key={f} onClick={() => setFilter(f)}
                       className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
-                        filter === f ? "bg-primary text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                      }`}
-                    >
+                        filter === f ? "bg-primary text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>
                       {f === "all" ? "هەموو" : f === "unread" ? "نەخوێندراوەکان" : "خوێندراوەکان"}
                     </button>
                   ))}
                 </div>
               </div>
+
               {filtered.length === 0 ? (
                 <div className="text-center py-16 text-slate-400">
                   <FileText className="w-12 h-12 mx-auto mb-3 opacity-30" />
@@ -297,18 +282,14 @@ export default function AdminPage() {
                 </div>
               ) : (
                 <div className="divide-y divide-slate-100">
-                  {filtered.map((b) => (
+                  {filtered.map(b => (
                     <div key={b.id} className={`px-6 py-5 transition-colors ${!b.isRead ? "bg-blue-50/50" : ""}`}>
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-2 flex-wrap">
                             <span className="font-bold text-slate-900">{b.name}</span>
-                            {!b.isRead && (
-                              <span className="bg-orange-100 text-orange-600 text-xs font-semibold px-2 py-0.5 rounded-full">نوێ</span>
-                            )}
-                            <span className="bg-primary/10 text-primary text-xs font-semibold px-2 py-0.5 rounded-full">
-                              {SERVICE_LABELS[b.service] ?? b.service}
-                            </span>
+                            {!b.isRead && <span className="bg-orange-100 text-orange-600 text-xs font-semibold px-2 py-0.5 rounded-full">نوێ</span>}
+                            <span className="bg-primary/10 text-primary text-xs font-semibold px-2 py-0.5 rounded-full">{SERVICE_LABELS[b.service] ?? b.service}</span>
                             <span className="text-xs text-slate-400">
                               {new Date(b.createdAt).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                             </span>
@@ -317,18 +298,18 @@ export default function AdminPage() {
                             <a href={`tel:${b.phone}`} className="flex items-center gap-1 hover:text-primary"><Phone className="w-3.5 h-3.5" />{b.phone}</a>
                             <a href={`mailto:${b.email}`} className="flex items-center gap-1 hover:text-primary"><Mail className="w-3.5 h-3.5" />{b.email}</a>
                           </div>
-                          {b.message && (
-                            <p className="mt-2 text-sm text-slate-500 bg-slate-50 rounded-lg px-3 py-2 border border-slate-100">{b.message}</p>
-                          )}
+                          {b.message && <p className="mt-2 text-sm text-slate-500 bg-slate-50 rounded-lg px-3 py-2 border border-slate-100">{b.message}</p>}
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
                           {!b.isRead && (
-                            <button onClick={() => markRead(b.id)} title="Mark as read" className="p-2 hover:bg-green-100 text-slate-400 hover:text-green-600 rounded-lg transition-colors">
+                            <button onClick={() => markRead(b.id)} title="Mark as read"
+                              className="p-2 hover:bg-green-100 text-slate-400 hover:text-green-600 rounded-lg transition-colors">
                               <Eye className="w-4 h-4" />
                             </button>
                           )}
                           {b.isRead && <span className="p-2 text-green-500"><EyeOff className="w-4 h-4" /></span>}
-                          <button onClick={() => deleteBooking(b.id)} title="Delete" className="p-2 hover:bg-red-100 text-slate-400 hover:text-red-500 rounded-lg transition-colors">
+                          <button onClick={() => deleteBooking(b.id)} title="Delete"
+                            className="p-2 hover:bg-red-100 text-slate-400 hover:text-red-500 rounded-lg transition-colors">
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
@@ -341,174 +322,295 @@ export default function AdminPage() {
           </>
         )}
 
-        {/* ── ACCOUNTING TAB ── */}
+        {/* ══════════════════════════
+            ACCOUNTING TAB
+        ══════════════════════════ */}
         {tab === "accounting" && (
           <>
-            {/* Summary cards */}
+            {/* Summary */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-              <StatCard
-                icon={<TrendingDown className="w-6 h-6 text-red-500" />}
-                bg="bg-red-100"
-                value={`$${totalExpenses.toFixed(2)}`}
-                label="کۆی خەرجییەکان"
-              />
-              <StatCard
-                icon={<Calendar className="w-6 h-6 text-violet-600" />}
-                bg="bg-violet-100"
-                value={`$${thisMonthExpenses.toFixed(2)}`}
-                label="خەرجی ئەم مانگە"
-              />
-              <StatCard
-                icon={<BarChart3 className="w-6 h-6 text-teal-600" />}
-                bg="bg-teal-100"
-                value={expenses.length}
-                label="ژمارەی خەرجییەکان"
-              />
+              <StatCard icon={<TrendingDown className="w-6 h-6 text-red-500" />}    bg="bg-red-100"    value={`$${totalAll.toFixed(2)}`}      label="کۆی خەرجییەکان" />
+              <StatCard icon={<Calendar className="w-6 h-6 text-violet-600" />}     bg="bg-violet-100" value={`$${thisMonth.toFixed(2)}`}      label="خەرجی ئەم مانگە" />
+              <StatCard icon={<BarChart3 className="w-6 h-6 text-teal-600" />}      bg="bg-teal-100"   value={expenses.length}                 label="ژمارەی خەرجییەکان" />
             </div>
 
             {/* Category breakdown */}
             {byCategory.length > 0 && (
-              <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6 mb-6">
-                <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
+              <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-5 mb-6">
+                <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2 text-sm">
                   <Tag className="w-4 h-4" /> خەرجی بەپێی جۆر
                 </h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                  {byCategory.map((c) => (
-                    <div key={c.key} className="rounded-xl p-4 bg-slate-50 border border-slate-100">
+                <div className="flex flex-wrap gap-3">
+                  {byCategory.map(c => (
+                    <div key={c.key} className="flex items-center gap-2 bg-slate-50 border border-slate-100 rounded-xl px-4 py-2">
                       <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${c.color}`}>{c.label}</span>
-                      <p className="text-xl font-bold text-slate-900 mt-2">${c.total.toFixed(2)}</p>
+                      <span className="font-bold text-slate-900">${c.total.toFixed(2)}</span>
                     </div>
                   ))}
                 </div>
               </div>
             )}
 
-            {/* Add expense */}
-            <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden mb-6">
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-                <h2 className="font-bold text-slate-900 text-lg">خەرجییەکان</h2>
-                <button
-                  onClick={() => setShowAddExpense(!showAddExpense)}
-                  className="flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 transition-colors"
-                >
-                  <PlusCircle className="w-4 h-4" />
-                  زیادکردنی خەرجی
-                </button>
-              </div>
+            {/* ── Per-booking expense rows ── */}
+            <div className="space-y-3">
 
-              {showAddExpense && (
-                <form onSubmit={addExpense} className="px-6 py-5 bg-slate-50 border-b border-slate-100">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <div>
-                      <label className="text-xs font-semibold text-slate-600 block mb-1">وەصف / Description *</label>
-                      <input
-                        required
-                        value={newExpense.description}
-                        onChange={(e) => setNewExpense((p) => ({ ...p, description: e.target.value }))}
-                        className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white focus:border-primary outline-none text-sm"
-                        placeholder="بۆ نموونە: قووتابی پاک کردنەوە"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-slate-600 block mb-1">بڕی پارە (CAD) *</label>
-                      <input
-                        required
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        value={newExpense.amount}
-                        onChange={(e) => setNewExpense((p) => ({ ...p, amount: e.target.value }))}
-                        className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white focus:border-primary outline-none text-sm"
-                        placeholder="0.00"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-slate-600 block mb-1">جۆری خەرجی</label>
-                      <select
-                        value={newExpense.category}
-                        onChange={(e) => setNewExpense((p) => ({ ...p, category: e.target.value }))}
-                        className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white focus:border-primary outline-none text-sm"
-                      >
-                        {Object.entries(CATEGORIES).map(([k, v]) => (
-                          <option key={k} value={k}>{v.label}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-slate-600 block mb-1">بەروار *</label>
-                      <input
-                        required
-                        type="date"
-                        value={newExpense.date}
-                        onChange={(e) => setNewExpense((p) => ({ ...p, date: e.target.value }))}
-                        className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white focus:border-primary outline-none text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-slate-600 block mb-1">داواکاری پەیوەندیدار (ئارەزوو)</label>
-                      <select
-                        value={newExpense.bookingId}
-                        onChange={(e) => setNewExpense((p) => ({ ...p, bookingId: e.target.value }))}
-                        className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white focus:border-primary outline-none text-sm"
-                      >
-                        <option value="">— بەبێ داواکاری —</option>
-                        {bookings.map((b) => (
-                          <option key={b.id} value={b.id}>#{b.id} — {b.name}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="flex items-end gap-2">
-                      <Button type="submit" disabled={savingExpense} className="h-10 px-6 font-bold">
-                        {savingExpense ? "..." : "تۆمارکردن"}
-                      </Button>
-                      <button
-                        type="button"
-                        onClick={() => setShowAddExpense(false)}
-                        className="h-10 px-4 rounded-lg bg-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-300 transition-colors"
-                      >
-                        داخستن
-                      </button>
-                    </div>
-                  </div>
-                </form>
-              )}
-
-              {expenses.length === 0 ? (
-                <div className="text-center py-16 text-slate-400">
-                  <DollarSign className="w-12 h-12 mx-auto mb-3 opacity-30" />
-                  <p className="font-medium">هیچ خەرجییەک تۆمار نەکراوە</p>
+              {bookings.length === 0 ? (
+                <div className="bg-white rounded-xl shadow-sm border border-slate-100 text-center py-14 text-slate-400">
+                  <FileText className="w-10 h-10 mx-auto mb-2 opacity-30" />
+                  <p>هیچ داواکاریەک نییە</p>
                 </div>
               ) : (
-                <div className="divide-y divide-slate-100">
-                  {expenses.map((exp) => (
-                    <div key={exp.id} className="px-6 py-4 flex items-center justify-between gap-4">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap mb-1">
-                          <span className="font-semibold text-slate-900">{exp.description}</span>
-                          <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${CATEGORIES[exp.category]?.color ?? "bg-slate-100 text-slate-600"}`}>
-                            {CATEGORIES[exp.category]?.label ?? exp.category}
-                          </span>
-                          {exp.bookingName && (
-                            <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-semibold">
-                              #{exp.bookingId} — {exp.bookingName}
-                            </span>
+                bookings.map(b => {
+                  const bExpenses = expensesFor(b.id);
+                  const bTotal    = totalFor(b.id);
+                  const isOpen    = expanded === b.id;
+
+                  return (
+                    <div key={b.id} className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+                      {/* Booking header row — clickable */}
+                      <div
+                        onClick={() => toggleRow(b.id)}
+                        className="flex items-center justify-between px-5 py-4 cursor-pointer hover:bg-slate-50 transition-colors"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="shrink-0 w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
+                            #{b.id}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-bold text-slate-900">{b.name}</span>
+                              <span className="bg-primary/10 text-primary text-xs font-semibold px-2 py-0.5 rounded-full">
+                                {SERVICE_LABELS[b.service] ?? b.service}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-400 mt-0.5">
+                              {new Date(b.createdAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3 shrink-0">
+                          {bTotal > 0
+                            ? <span className="text-base font-bold text-red-500">${bTotal.toFixed(2)}</span>
+                            : <span className="text-xs text-slate-400">خەرجی نییە</span>
+                          }
+                          <button
+                            onClick={e => openAdd(b.id, e)}
+                            className="flex items-center gap-1 bg-primary/10 hover:bg-primary/20 text-primary px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
+                          >
+                            <PlusCircle className="w-3.5 h-3.5" /> زیادکردن
+                          </button>
+                          {isOpen ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
+                        </div>
+                      </div>
+
+                      {/* Expanded: add form + expenses list */}
+                      {isOpen && (
+                        <div className="border-t border-slate-100">
+
+                          {/* Add expense form */}
+                          {addForm && addForm.bookingId === String(b.id) && (
+                            <form onSubmit={saveExpense} className="px-5 py-4 bg-slate-50 border-b border-slate-100">
+                              <p className="text-xs font-bold text-slate-600 mb-3">زیادکردنی خەرجی بۆ: <span className="text-primary">{b.name}</span></p>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                                <div>
+                                  <label className="text-xs text-slate-500 block mb-1">وەصف *</label>
+                                  <input required value={addForm.description}
+                                    onChange={e => setAddForm(p => p && ({ ...p, description: e.target.value }))}
+                                    className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white focus:border-primary outline-none text-sm"
+                                    placeholder="بۆ نموونە: قووتابی..." />
+                                </div>
+                                <div>
+                                  <label className="text-xs text-slate-500 block mb-1">بڕی پارە (CAD) *</label>
+                                  <input required type="number" step="0.01" min="0" value={addForm.amount}
+                                    onChange={e => setAddForm(p => p && ({ ...p, amount: e.target.value }))}
+                                    className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white focus:border-primary outline-none text-sm"
+                                    placeholder="0.00" />
+                                </div>
+                                <div>
+                                  <label className="text-xs text-slate-500 block mb-1">جۆر</label>
+                                  <select value={addForm.category}
+                                    onChange={e => setAddForm(p => p && ({ ...p, category: e.target.value }))}
+                                    className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white focus:border-primary outline-none text-sm">
+                                    {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                                  </select>
+                                </div>
+                                <div>
+                                  <label className="text-xs text-slate-500 block mb-1">بەروار *</label>
+                                  <input required type="date" value={addForm.date}
+                                    onChange={e => setAddForm(p => p && ({ ...p, date: e.target.value }))}
+                                    className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white focus:border-primary outline-none text-sm" />
+                                </div>
+                              </div>
+                              <div className="flex gap-2 mt-3">
+                                <Button type="submit" disabled={saving} className="h-9 px-5 text-sm font-bold">
+                                  {saving ? "..." : "تۆمارکردن"}
+                                </Button>
+                                <button type="button" onClick={() => setAddForm(null)}
+                                  className="h-9 px-4 rounded-lg bg-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-300 transition-colors">
+                                  داخستن
+                                </button>
+                              </div>
+                            </form>
+                          )}
+
+                          {/* Expense list for this booking */}
+                          {bExpenses.length === 0 && !(addForm?.bookingId === String(b.id)) ? (
+                            <div className="px-5 py-6 text-center text-slate-400 text-sm">
+                              هیچ خەرجییەک تۆمار نەکراوە بۆ ئەم داواکاریە
+                            </div>
+                          ) : (
+                            <div className="divide-y divide-slate-100">
+                              {bExpenses.map(ex => (
+                                <div key={ex.id} className="px-5 py-3 flex items-center justify-between gap-3">
+                                  <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                                    <span className="text-sm font-medium text-slate-800">{ex.description}</span>
+                                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${CATEGORIES[ex.category]?.color ?? "bg-slate-100 text-slate-600"}`}>
+                                      {CATEGORIES[ex.category]?.label ?? ex.category}
+                                    </span>
+                                    <span className="text-xs text-slate-400">{ex.date}</span>
+                                  </div>
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    <span className="font-bold text-red-500">${parseFloat(ex.amount).toFixed(2)}</span>
+                                    <button onClick={() => deleteExpense(ex.id)}
+                                      className="p-1.5 hover:bg-red-100 text-slate-400 hover:text-red-500 rounded-lg transition-colors">
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                              {bExpenses.length > 0 && (
+                                <div className="px-5 py-2 bg-slate-50 flex justify-end">
+                                  <span className="text-sm font-bold text-slate-700">کۆی ئەم داواکاریە: <span className="text-red-500">${bTotal.toFixed(2)}</span></span>
+                                </div>
+                              )}
+                            </div>
                           )}
                         </div>
-                        <span className="text-xs text-slate-400">{exp.date}</span>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+
+              {/* ── General (unlinked) expenses ── */}
+              {(() => {
+                const genExpenses = expensesFor(null);
+                const genTotal    = totalFor(null);
+                const isOpen      = expanded === "general";
+                return (
+                  <div className="bg-white rounded-xl shadow-sm border border-dashed border-slate-300 overflow-hidden">
+                    <div
+                      onClick={() => toggleRow("general")}
+                      className="flex items-center justify-between px-5 py-4 cursor-pointer hover:bg-slate-50 transition-colors"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+                          <DollarSign className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <p className="font-bold text-slate-700">خەرجی گشتی</p>
+                          <p className="text-xs text-slate-400">خەرجییەکانی بەبێ داواکاری تایبەت</p>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span className="text-lg font-bold text-red-500">${parseFloat(exp.amount).toFixed(2)}</span>
+                      <div className="flex items-center gap-3">
+                        {genTotal > 0
+                          ? <span className="text-base font-bold text-red-500">${genTotal.toFixed(2)}</span>
+                          : <span className="text-xs text-slate-400">خەرجی نییە</span>
+                        }
                         <button
-                          onClick={() => deleteExpense(exp.id)}
-                          className="p-1.5 hover:bg-red-100 text-slate-400 hover:text-red-500 rounded-lg transition-colors"
+                          onClick={e => openAdd("general", e)}
+                          className="flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <PlusCircle className="w-3.5 h-3.5" /> زیادکردن
                         </button>
+                        {isOpen ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
                       </div>
                     </div>
-                  ))}
-                </div>
-              )}
+
+                    {isOpen && (
+                      <div className="border-t border-slate-100">
+                        {addForm?.bookingId === "general" && (
+                          <form onSubmit={saveExpense} className="px-5 py-4 bg-slate-50 border-b border-slate-100">
+                            <p className="text-xs font-bold text-slate-600 mb-3">زیادکردنی خەرجی گشتی</p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                              <div>
+                                <label className="text-xs text-slate-500 block mb-1">وەصف *</label>
+                                <input required value={addForm.description}
+                                  onChange={e => setAddForm(p => p && ({ ...p, description: e.target.value }))}
+                                  className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white focus:border-primary outline-none text-sm"
+                                  placeholder="بۆ نموونە: ئامێری پاک کردنەوە" />
+                              </div>
+                              <div>
+                                <label className="text-xs text-slate-500 block mb-1">بڕی پارە (CAD) *</label>
+                                <input required type="number" step="0.01" min="0" value={addForm.amount}
+                                  onChange={e => setAddForm(p => p && ({ ...p, amount: e.target.value }))}
+                                  className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white focus:border-primary outline-none text-sm"
+                                  placeholder="0.00" />
+                              </div>
+                              <div>
+                                <label className="text-xs text-slate-500 block mb-1">جۆر</label>
+                                <select value={addForm.category}
+                                  onChange={e => setAddForm(p => p && ({ ...p, category: e.target.value }))}
+                                  className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white focus:border-primary outline-none text-sm">
+                                  {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                                </select>
+                              </div>
+                              <div>
+                                <label className="text-xs text-slate-500 block mb-1">بەروار *</label>
+                                <input required type="date" value={addForm.date}
+                                  onChange={e => setAddForm(p => p && ({ ...p, date: e.target.value }))}
+                                  className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white focus:border-primary outline-none text-sm" />
+                              </div>
+                            </div>
+                            <div className="flex gap-2 mt-3">
+                              <Button type="submit" disabled={saving} className="h-9 px-5 text-sm font-bold">
+                                {saving ? "..." : "تۆمارکردن"}
+                              </Button>
+                              <button type="button" onClick={() => setAddForm(null)}
+                                className="h-9 px-4 rounded-lg bg-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-300 transition-colors">
+                                داخستن
+                              </button>
+                            </div>
+                          </form>
+                        )}
+
+                        {genExpenses.length === 0 && !(addForm?.bookingId === "general") ? (
+                          <div className="px-5 py-6 text-center text-slate-400 text-sm">
+                            هیچ خەرجی گشتییەک نییە
+                          </div>
+                        ) : (
+                          <div className="divide-y divide-slate-100">
+                            {genExpenses.map(ex => (
+                              <div key={ex.id} className="px-5 py-3 flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="text-sm font-medium text-slate-800">{ex.description}</span>
+                                  <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${CATEGORIES[ex.category]?.color ?? "bg-slate-100 text-slate-600"}`}>
+                                    {CATEGORIES[ex.category]?.label ?? ex.category}
+                                  </span>
+                                  <span className="text-xs text-slate-400">{ex.date}</span>
+                                </div>
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <span className="font-bold text-red-500">${parseFloat(ex.amount).toFixed(2)}</span>
+                                  <button onClick={() => deleteExpense(ex.id)}
+                                    className="p-1.5 hover:bg-red-100 text-slate-400 hover:text-red-500 rounded-lg transition-colors">
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                            {genExpenses.length > 0 && (
+                              <div className="px-5 py-2 bg-slate-50 flex justify-end">
+                                <span className="text-sm font-bold text-slate-700">کۆی خەرجی گشتی: <span className="text-red-500">${genTotal.toFixed(2)}</span></span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           </>
         )}
@@ -517,7 +619,9 @@ export default function AdminPage() {
   );
 }
 
-function StatCard({ icon, bg, value, label }: { icon: React.ReactNode; bg: string; value: React.ReactNode; label: string }) {
+function StatCard({ icon, bg, value, label }: {
+  icon: React.ReactNode; bg: string; value: React.ReactNode; label: string;
+}) {
   return (
     <div className="bg-white rounded-xl p-5 shadow-sm border border-slate-100 flex items-center gap-4">
       <div className={`${bg} p-3 rounded-full`}>{icon}</div>
