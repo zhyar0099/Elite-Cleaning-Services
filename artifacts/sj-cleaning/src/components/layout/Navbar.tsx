@@ -27,9 +27,9 @@ export function Navbar() {
             {/* Logo */}
             <Link href="/" className="flex items-center gap-3 group">
               <img
-                src={`${import.meta.env.BASE_URL}images/logo.png`}
+                src={`${import.meta.env.BASE_URL}images/card-logo.png`}
                 alt="S&J Elite Cleaning Services Logo"
-                className="h-12 w-12 object-contain group-hover:scale-105 transition-transform duration-300"
+                className="h-14 w-auto object-contain group-hover:scale-105 transition-transform duration-300"
               />
               <div className="flex flex-col">
                 <span className="font-display font-bold text-xl leading-tight text-slate-900 tracking-tight">
