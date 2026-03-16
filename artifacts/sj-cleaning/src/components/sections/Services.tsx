@@ -22,15 +22,25 @@ export function Services() {
           >
             Cleaning Services Offered
           </motion.h2>
-          <motion.p 
+          <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: 0.1 }}
             className="text-lg text-slate-600"
           >
-            We provide comprehensive cleaning for homes, offices, warehouses, events, and post-construction sites — exclusively in Calgary, Alberta, Canada.
-          </motion.p>
+            <p className="mb-4">
+              Proudly Serving Calgary and Surrounding Areas — Residential, Commercial, and Medical Cleaning Services Tailored to Your Needs.
+            </p>
+            <ul className="inline-flex flex-col items-start gap-2 text-base text-slate-700">
+              <li>✅ Residential Cleaning — Homes, Condos, Apartments</li>
+              <li>✅ Commercial Cleaning — Offices, Retail, Warehouses</li>
+              <li>✅ Medical Cleaning — Clinics, Dental Offices, Healthcare Facilities</li>
+              <li>✅ Move In/Move Out Cleaning</li>
+              <li>✅ Deep Cleaning</li>
+              <li>✅ Post Construction Cleaning</li>
+            </ul>
+          </motion.div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
