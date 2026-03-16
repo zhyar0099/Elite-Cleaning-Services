@@ -1,15 +1,24 @@
 import { motion } from "framer-motion";
+import { useContent } from "@/context/ContentContext";
 
-const services = [
-  { name: "Residential Cleaning Services", image: "images/service-residential.png" },
-  { name: "Commercial Cleaning Services", image: "images/service-commercial.png" },
-  { name: "Move-In/Move-Out Cleaning", image: "images/service-moveinout.png" },
-  { name: "Post-Construction Cleaning", image: "images/service-construction.png" },
-  { name: "Event Cleaning Services", image: "images/service-event.png" },
-  { name: "Pub/Restaurant Cleaning", image: "images/service-pub.png" },
+const SERVICE_DEFAULTS = [
+  { name: "Residential Cleaning Services", key: "services_residential_img", local: "images/service-residential.png" },
+  { name: "Commercial Cleaning Services", key: "services_commercial_img",   local: "images/service-commercial.png" },
+  { name: "Move-In/Move-Out Cleaning",    key: "services_moveinout_img",    local: "images/service-moveinout.png" },
+  { name: "Post-Construction Cleaning",   key: "services_construction_img", local: "images/service-construction.png" },
+  { name: "Event Cleaning Services",      key: "services_event_img",        local: "images/service-event.png" },
+  { name: "Pub/Restaurant Cleaning",      key: "services_pub_img",          local: "images/service-pub.png" },
 ];
 
+function resolveImg(val: string, local: string, base: string): string {
+  if (val && (val.startsWith("http://") || val.startsWith("https://"))) return val;
+  return `${base}${local}`;
+}
+
 export function Services() {
+  const { get } = useContent();
+  const base = import.meta.env.BASE_URL;
+
   return (
     <section id="services" className="py-24 bg-slate-50 relative border-t border-slate-200/50">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
@@ -44,29 +53,31 @@ export function Services() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
-          {services.map((service, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, scale: 0.95 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
-              transition={{ delay: index * 0.1 }}
-              className="group bg-white rounded-2xl overflow-hidden shadow-soft border border-slate-100 hover:shadow-xl transition-all duration-300 relative aspect-square flex items-end"
-            >
-              <div className="absolute inset-0 bg-slate-200">
-                 <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/40 to-transparent z-10" />
-                 <img 
-                  src={`${import.meta.env.BASE_URL}${service.image}`} 
-                  alt={service.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" 
-                 />
-              </div>
-              
-              <div className="relative z-20 p-6 w-full">
-                <h3 className="text-xl sm:text-2xl font-bold text-white text-center">{service.name}</h3>
-              </div>
-            </motion.div>
-          ))}
+          {SERVICE_DEFAULTS.map((service, index) => {
+            const imgSrc = resolveImg(get(service.key), service.local, base);
+            return (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, scale: 0.95 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ delay: index * 0.1 }}
+                className="group bg-white rounded-2xl overflow-hidden shadow-soft border border-slate-100 hover:shadow-xl transition-all duration-300 relative aspect-square flex items-end"
+              >
+                <div className="absolute inset-0 bg-slate-200">
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/40 to-transparent z-10" />
+                  <img 
+                    src={imgSrc}
+                    alt={service.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" 
+                  />
+                </div>
+                <div className="relative z-20 p-6 w-full">
+                  <h3 className="text-xl sm:text-2xl font-bold text-white text-center">{service.name}</h3>
+                </div>
+              </motion.div>
+            );
+          })}
         </div>
       </div>
     </section>

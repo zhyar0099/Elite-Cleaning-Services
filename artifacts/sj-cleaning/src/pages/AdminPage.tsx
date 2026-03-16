@@ -3,6 +3,7 @@ import {
   Phone, Mail, Trash2, Eye, EyeOff, LogOut, RefreshCw,
   CheckCircle, Clock, FileText, DollarSign, PlusCircle,
   TrendingDown, BarChart3, Tag, Calendar, ChevronDown, ChevronUp,
+  Settings, Save, Image, Type,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -56,7 +57,12 @@ export default function AdminPage() {
   const [password, setPassword]   = useState("");
   const [authed, setAuthed]       = useState(false);
   const [authError, setAuthError] = useState("");
-  const [tab, setTab]             = useState<"bookings" | "accounting">("bookings");
+  const [tab, setTab]             = useState<"bookings" | "accounting" | "content">("bookings");
+
+  // Content management state
+  const [siteContent, setSiteContent]   = useState<Record<string, string>>({});
+  const [contentSaving, setContentSaving] = useState<string | null>(null);
+  const [contentSaved, setContentSaved]   = useState<string | null>(null);
 
   const [bookings, setBookings]             = useState<Booking[]>([]);
   const [loadingBookings, setLoadingBookings] = useState(false);
@@ -99,7 +105,25 @@ export default function AdminPage() {
     setLoadingExpenses(false);
   };
 
-  useEffect(() => { if (authed) { fetchBookings(); fetchExpenses(); } }, [authed]);
+  const fetchContent = async () => {
+    const res = await fetch("/api/content");
+    if (res.ok) setSiteContent(await res.json());
+  };
+
+  const saveContentField = async (key: string, value: string) => {
+    setContentSaving(key);
+    await fetch(`/api/content/${key}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", "x-admin-password": password },
+      body: JSON.stringify({ value }),
+    });
+    setSiteContent(p => ({ ...p, [key]: value }));
+    setContentSaving(null);
+    setContentSaved(key);
+    setTimeout(() => setContentSaved(k => k === key ? null : k), 2000);
+  };
+
+  useEffect(() => { if (authed) { fetchBookings(); fetchExpenses(); fetchContent(); } }, [authed]);
 
   /* ── booking actions ── */
   const markRead = async (id: number) => {
@@ -233,8 +257,9 @@ export default function AdminPage() {
       <div className="bg-white border-b border-slate-200 px-6">
         <div className="max-w-6xl mx-auto flex gap-1">
           {([
-            { key: "bookings",   icon: <FileText className="w-4 h-4" />,   label: "داواکاریەکان" },
+            { key: "bookings",   icon: <FileText className="w-4 h-4" />,  label: "داواکاریەکان" },
             { key: "accounting", icon: <DollarSign className="w-4 h-4" />, label: "حسابات" },
+            { key: "content",    icon: <Settings className="w-4 h-4" />,   label: "بەڕێوەبردنی ناوەڕۆک" },
           ] as const).map(t => (
             <button key={t.key} onClick={() => setTab(t.key)}
               className={`flex items-center gap-2 px-5 py-4 text-sm font-semibold border-b-2 transition-colors ${
@@ -614,6 +639,74 @@ export default function AdminPage() {
             </div>
           </>
         )}
+
+        {/* ══════════════════════════
+            CONTENT TAB
+        ══════════════════════════ */}
+        {tab === "content" && (
+          <div className="space-y-6">
+            <p className="text-sm text-slate-500">دەتوانیت دەقەکان و وێنەکان بگۆڕیت — دوای هەر گۆرانکاریەک کلیک لەسەر "تۆمارکردن" بکە.</p>
+
+            {/* Hero Section */}
+            <ContentSection title="بەشی سەرەکی (Hero)" icon={<Type className="w-4 h-4" />}>
+              <ContentField label="سەردێڕی گەورە" contentKey="hero_title"
+                defaultVal="S&J Elite Cleaning Services for Every Need"
+                siteContent={siteContent} onSave={saveContentField}
+                saving={contentSaving} saved={contentSaved} type="text" />
+              <ContentField label="دەقی خوارەوە" contentKey="hero_subtitle"
+                defaultVal="Professional Cleaning for Move-in / Move-out, Post-Construction, Commercial, Residential / Office, Event Cleaning."
+                siteContent={siteContent} onSave={saveContentField}
+                saving={contentSaving} saved={contentSaved} type="textarea" />
+              <ContentField label="نووسینی بادجی (ناوچەکە)" contentKey="hero_badge"
+                defaultVal="Serving Calgary, Alberta, Canada Only"
+                siteContent={siteContent} onSave={saveContentField}
+                saving={contentSaving} saved={contentSaved} type="text" />
+            </ContentSection>
+
+            {/* Announcement Bar */}
+            <ContentSection title="باری ئاگادارکردنەوە (زەردی سەرەوە)" icon={<Type className="w-4 h-4" />}>
+              <ContentField label="دەقی باری سەرەوە" contentKey="announcement"
+                defaultVal="CALL US TODAY! (403) 671-7175 | Serving Calgary, AB, Canada Only"
+                siteContent={siteContent} onSave={saveContentField}
+                saving={contentSaving} saved={contentSaved} type="text" />
+            </ContentSection>
+
+            {/* Service Images */}
+            <ContentSection title="وێنەکانی خزمەتگوزارییەکان" icon={<Image className="w-4 h-4" />}>
+              <p className="text-xs text-slate-400 mb-3">لینکی وێنەکە لێرە بنووسە (https://...). ئەگەر بەتال بێت، وێنەی سەرەکی دەخرێتەوە.</p>
+              {[
+                { label: "Residential Cleaning", key: "services_residential_img" },
+                { label: "Commercial Cleaning",  key: "services_commercial_img" },
+                { label: "Move-In/Move-Out",      key: "services_moveinout_img" },
+                { label: "Post-Construction",     key: "services_construction_img" },
+                { label: "Event Cleaning",        key: "services_event_img" },
+                { label: "Pub/Restaurant",        key: "services_pub_img" },
+              ].map(f => (
+                <ContentField key={f.key} label={f.label} contentKey={f.key}
+                  defaultVal=""
+                  siteContent={siteContent} onSave={saveContentField}
+                  saving={contentSaving} saved={contentSaved} type="text"
+                  placeholder="https://..." />
+              ))}
+            </ContentSection>
+
+            {/* Why Choose Us Images */}
+            <ContentSection title="وێنەکانی بەشی Why Choose Us" icon={<Image className="w-4 h-4" />}>
+              <p className="text-xs text-slate-400 mb-3">لینکی وێنەکە لێرە بنووسە (https://...). ئەگەر بەتال بێت، وێنەی سەرەکی دەخرێتەوە.</p>
+              {[
+                { label: "Reliable Cleaning",           key: "why_reliable_img" },
+                { label: "Fully Employed Staff",        key: "why_staff_img" },
+                { label: "Health. Safety. Sparkling.",  key: "why_health_img" },
+              ].map(f => (
+                <ContentField key={f.key} label={f.label} contentKey={f.key}
+                  defaultVal=""
+                  siteContent={siteContent} onSave={saveContentField}
+                  saving={contentSaving} saved={contentSaved} type="text"
+                  placeholder="https://..." />
+              ))}
+            </ContentSection>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -628,6 +721,76 @@ function StatCard({ icon, bg, value, label }: {
       <div>
         <p className="text-2xl font-bold text-slate-900">{value}</p>
         <p className="text-sm text-slate-500">{label}</p>
+      </div>
+    </div>
+  );
+}
+
+function ContentSection({ title, icon, children }: {
+  title: string; icon: React.ReactNode; children: React.ReactNode;
+}) {
+  return (
+    <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+      <div className="flex items-center gap-2 px-5 py-4 border-b border-slate-100 bg-slate-50">
+        <span className="text-primary">{icon}</span>
+        <h3 className="font-bold text-slate-800 text-sm">{title}</h3>
+      </div>
+      <div className="px-5 py-4 space-y-4">{children}</div>
+    </div>
+  );
+}
+
+function ContentField({ label, contentKey, defaultVal, siteContent, onSave, saving, saved, type, placeholder }: {
+  label: string;
+  contentKey: string;
+  defaultVal: string;
+  siteContent: Record<string, string>;
+  onSave: (key: string, value: string) => Promise<void>;
+  saving: string | null;
+  saved: string | null;
+  type: "text" | "textarea";
+  placeholder?: string;
+}) {
+  const [val, setVal] = useState(siteContent[contentKey] ?? defaultVal);
+
+  useEffect(() => {
+    setVal(siteContent[contentKey] ?? defaultVal);
+  }, [siteContent[contentKey]]);
+
+  const isSaving = saving === contentKey;
+  const isSaved  = saved  === contentKey;
+
+  return (
+    <div>
+      <label className="text-xs font-semibold text-slate-600 block mb-1">{label}</label>
+      <div className="flex gap-2 items-start">
+        {type === "textarea" ? (
+          <textarea
+            value={val}
+            onChange={e => setVal(e.target.value)}
+            rows={3}
+            placeholder={placeholder ?? defaultVal}
+            className="flex-1 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm resize-none"
+          />
+        ) : (
+          <input
+            value={val}
+            onChange={e => setVal(e.target.value)}
+            placeholder={placeholder ?? defaultVal}
+            className="flex-1 h-10 px-3 rounded-lg border border-slate-200 bg-slate-50 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm"
+          />
+        )}
+        <button
+          onClick={() => onSave(contentKey, val)}
+          disabled={isSaving}
+          className={`shrink-0 h-10 px-4 rounded-lg text-sm font-semibold flex items-center gap-1.5 transition-colors ${
+            isSaved  ? "bg-green-500 text-white" :
+            isSaving ? "bg-slate-200 text-slate-400 cursor-not-allowed" :
+            "bg-primary text-white hover:bg-primary/90"
+          }`}
+        >
+          {isSaved ? "✓ تۆمارکرا" : isSaving ? "..." : <><Save className="w-3.5 h-3.5" /> تۆمارکردن</>}
+        </button>
       </div>
     </div>
   );
